@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHA-CONNECT – Patient Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --blue:#1A6EFF;--blue-dark:#0D4FBF;--blue-light:#EBF2FF;
+    --teal:#00C6AE;--teal-light:#E0FAF7;
+    --amber:#F59E0B;--amber-light:#FEF3C7;
+    --green:#10B981;--green-light:#D1FAE5;
+    --red:#EF4444;--red-light:#FEE2E2;
+    --purple:#8B5CF6;--purple-light:#EDE9FE;
+    --navy:#0F172A;--slate:#1E293B;--gray:#64748B;
+    --border:#E2E8F0;--bg:#F8FAFC;--white:#FFFFFF;
+    --shadow:0 4px 24px rgba(15,23,42,.08);
+    --shadow-lg:0 12px 40px rgba(15,23,42,.14);
+    --radius:14px;--radius-sm:8px;
+    --font:'Plus Jakarta Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--navy);min-height:100vh}
+ 
+  /* ── AUTH SCREEN ── */
+  #auth-screen{
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;
+    background:linear-gradient(135deg,#0D4FBF 0%,#1A6EFF 50%,#00C6AE 100%);
+    padding:20px;
+  }
+  .auth-card{
+    background:var(--white);border-radius:24px;
+    padding:48px 40px;width:100%;max-width:440px;
+    box-shadow:0 32px 80px rgba(0,0,0,.22);
+    animation:slideUp .5s ease;
+  }
+  @keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+  .auth-logo{text-align:center;margin-bottom:32px}
+  .auth-logo-icon{
+    width:72px;height:72px;border-radius:50%;
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:32px;margin-bottom:16px;box-shadow:0 8px 24px rgba(26,110,255,.3);
+  }
+  .auth-logo h1{font-size:26px;font-weight:800;color:var(--navy)}
+  .auth-logo p{color:var(--gray);font-size:14px;margin-top:4px}
+  .auth-field{margin-bottom:18px}
+  .auth-field label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin-bottom:6px}
+  .auth-field input{
+    width:100%;padding:13px 16px;border:2px solid var(--border);border-radius:var(--radius-sm);
+    font-size:15px;font-family:var(--font);color:var(--navy);outline:none;transition:.2s;
+  }
+  .auth-field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,110,255,.12)}
+  .btn-primary{
+    width:100%;padding:14px;background:linear-gradient(135deg,var(--blue),var(--blue-dark));
+    color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:700;
+    cursor:pointer;font-family:var(--font);transition:.2s;margin-top:4px;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+  .auth-divider{text-align:center;color:var(--gray);font-size:13px;margin:16px 0;position:relative}
+  .auth-divider::before,.auth-divider::after{
+    content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border);
+  }
+  .auth-divider::before{left:0}.auth-divider::after{right:0}
+  .btn-outline{
+    width:100%;padding:13px;background:transparent;color:var(--blue);
+    border:2px solid var(--blue);border-radius:var(--radius-sm);font-size:14px;font-weight:600;
+    cursor:pointer;font-family:var(--font);transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-outline:hover{background:var(--blue-light)}
+  .auth-badges{
+    display:flex;gap:8px;margin-top:20px;
+    background:var(--green-light);border-radius:var(--radius-sm);padding:12px 14px;
+  }
+  .auth-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:#065F46;font-weight:500;flex:1}
+  .ussd-bar{
+    background:#F59E0B;border-radius:12px;padding:14px 18px;margin-top:18px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .ussd-bar .icon{font-size:22px}
+  .ussd-bar div{font-size:13px;color:#fff}
+  .ussd-bar strong{font-size:15px;font-family:'JetBrains Mono',monospace}
+  .demo-hint{text-align:center;font-size:12px;color:var(--gray);margin-top:16px}
+  .demo-hint span{color:var(--blue);font-weight:600}
+ 
+  /* ── APP SHELL ── */
+  #app-shell{display:none;min-height:100vh;flex-direction:column}
+  #app-shell.active{display:flex}
+ 
+  /* HEADER */
+  .header{
+    background:var(--white);border-bottom:1px solid var(--border);
+    padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.05);
+  }
+  .header-brand{display:flex;align-items:center;gap:10px}
+  .header-brand .logo-icon{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+  }
+  .header-brand span{font-size:17px;font-weight:800;color:var(--navy)}
+  .header-right{display:flex;align-items:center;gap:12px}
+  .notif-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--border);
+    background:var(--white);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-size:16px;position:relative;
+  }
+  .notif-dot{
+    width:8px;height:8px;background:var(--red);border-radius:50%;
+    position:absolute;top:6px;right:6px;border:1px solid #fff;
+  }
+  .profile-trigger{
+    width:40px;height:40px;border-radius:50%;
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    color:#fff;font-weight:700;font-size:14px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid var(--blue-light);position:relative;
+  }
+  .profile-dropdown{
+    position:absolute;top:calc(100% + 8px);right:0;
+    background:var(--white);border-radius:var(--radius);
+    box-shadow:var(--shadow-lg);border:1px solid var(--border);
+    width:220px;overflow:hidden;display:none;z-index:200;
+  }
+  .profile-dropdown.open{display:block;animation:fadeIn .15s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  .pd-header{padding:14px 16px;background:linear-gradient(135deg,var(--blue-light),var(--teal-light));border-bottom:1px solid var(--border)}
+  .pd-name{font-weight:700;font-size:14px;color:var(--navy)}
+  .pd-id{font-size:12px;color:var(--gray);font-family:'JetBrains Mono',monospace}
+  .pd-item{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:500;transition:.15s;color:var(--navy)}
+  .pd-item:hover{background:var(--bg)}
+  .pd-item.logout{color:var(--red)}
+  .pd-item.logout:hover{background:var(--red-light)}
+ 
+  /* BODY LAYOUT */
+  .app-body{display:flex;flex:1;overflow:hidden;position:relative}
+ 
+  /* SIDEBAR NAV */
+  .sidebar{
+    width:240px;background:var(--white);border-right:1px solid var(--border);
+    padding:16px 12px;display:flex;flex-direction:column;gap:4px;
+    overflow-y:auto;flex-shrink:0;
+  }
+  .nav-section-label{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--gray);text-transform:uppercase;padding:8px 12px 4px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--radius-sm);
+    cursor:pointer;font-size:14px;font-weight:500;color:var(--gray);transition:.15s;
+    border:none;background:transparent;width:100%;text-align:left;
+  }
+  .nav-item:hover{background:var(--blue-light);color:var(--blue)}
+  .nav-item.active{background:var(--blue);color:#fff;font-weight:600}
+  .nav-item .ni-icon{font-size:17px;width:22px;text-align:center}
+ 
+  /* BOTTOM MOBILE NAV */
+  .mobile-nav{display:none;background:var(--white);border-top:1px solid var(--border);padding:8px 0;position:sticky;bottom:0;z-index:100}
+  .mobile-nav-inner{display:flex;overflow-x:auto;gap:0}
+  .mob-nav-item{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 14px;cursor:pointer;font-size:10px;font-weight:500;color:var(--gray);
+    white-space:nowrap;border-top:2px solid transparent;transition:.15s;flex-shrink:0;
+  }
+  .mob-nav-item .icon{font-size:20px}
+  .mob-nav-item.active{color:var(--blue);border-top-color:var(--blue)}
+ 
+  /* MAIN CONTENT */
+  .main{flex:1;overflow-y:auto;padding:24px}
+  .page{display:none}
+  .page.active{display:block;animation:fadeIn .2s ease}
+ 
+  /* PAGE HEADER */
+  .page-header{margin-bottom:24px}
+  .page-header h2{font-size:22px;font-weight:800;color:var(--navy)}
+  .page-header p{color:var(--gray);font-size:14px;margin-top:4px}
+ 
+  /* CARDS */
+  .card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .card-title{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+ 
+  /* STAT GRID */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+  .stat-card{
+    border-radius:var(--radius);padding:18px;color:#fff;position:relative;overflow:hidden;
+    box-shadow:0 4px 16px rgba(0,0,0,.12);
+  }
+  .stat-card::after{
+    content:'';position:absolute;right:-20px;top:-20px;width:80px;height:80px;
+    background:rgba(255,255,255,.12);border-radius:50%;
+  }
+  .stat-card .label{font-size:12px;font-weight:500;opacity:.85}
+  .stat-card .value{font-size:26px;font-weight:800;margin-top:4px;font-family:'JetBrains Mono',monospace}
+  .stat-card .sub{font-size:11px;opacity:.75;margin-top:2px}
+  .sc-blue{background:linear-gradient(135deg,#1A6EFF,#0D4FBF)}
+  .sc-teal{background:linear-gradient(135deg,#00C6AE,#008F7E)}
+  .sc-amber{background:linear-gradient(135deg,#F59E0B,#D97706)}
+  .sc-purple{background:linear-gradient(135deg,#8B5CF6,#6D28D9)}
+  .sc-green{background:linear-gradient(135deg,#10B981,#059669)}
+  .sc-red{background:linear-gradient(135deg,#EF4444,#DC2626)}
+ 
+  /* BADGES */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+  .badge-green{background:var(--green-light);color:#065F46}
+  .badge-amber{background:var(--amber-light);color:#92400E}
+  .badge-red{background:var(--red-light);color:#991B1B}
+  .badge-blue{background:var(--blue-light);color:#1D4ED8}
+  .badge-purple{background:var(--purple-light);color:#5B21B6}
+  .badge-gray{background:#F1F5F9;color:var(--gray)}
+ 
+  /* TABLE */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--gray);text-transform:uppercase;border-bottom:1px solid var(--border);background:#FAFBFC}
+  td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--slate)}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--bg)}
+ 
+  /* PROGRESS */
+  .progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:6px 0}
+  .progress-fill{height:100%;border-radius:4px;transition:.5s}
+ 
+  /* FORM ELEMENTS */
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  .form-group{margin-bottom:14px}
+  .form-group label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin-bottom:6px}
+  .form-group input,.form-group select,.form-group textarea{
+    width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+    font-size:14px;font-family:var(--font);color:var(--navy);outline:none;background:var(--white);
+  }
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,110,255,.1)}
+  .form-group textarea{resize:vertical;min-height:80px}
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:var(--radius-sm);
+    font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);border:none;transition:.2s;
+  }
+  .btn-sm{padding:7px 14px;font-size:13px}
+  .btn-blue{background:var(--blue);color:#fff}
+  .btn-blue:hover{background:var(--blue-dark)}
+  .btn-teal{background:var(--teal);color:#fff}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-ghost{background:var(--bg);color:var(--slate);border:1.5px solid var(--border)}
+  .btn-ghost:hover{background:var(--border)}
+  .btn-red-faded{background:var(--red-light);color:var(--red);border:1.5px solid #FECACA}
+  .btn-red-faded:hover{background:#FECACA}
+ 
+  /* TIMELINE */
+  .timeline{position:relative;padding-left:28px}
+  .timeline::before{content:'';position:absolute;left:9px;top:4px;bottom:4px;width:2px;background:var(--border)}
+  .tl-item{position:relative;margin-bottom:20px}
+  .tl-dot{
+    position:absolute;left:-28px;top:2px;width:18px;height:18px;border-radius:50%;
+    border:3px solid var(--white);box-shadow:0 0 0 2px currentColor;
+  }
+  .tl-dot.done{background:var(--green);color:var(--green)}
+  .tl-dot.active{background:var(--blue);color:var(--blue)}
+  .tl-dot.pending{background:var(--border);color:var(--gray)}
+  .tl-title{font-size:14px;font-weight:600;color:var(--navy)}
+  .tl-sub{font-size:12px;color:var(--gray);margin-top:2px}
+ 
+  /* MPESA */
+  .mpesa-card{border:2px solid #4CAF50;border-radius:var(--radius);padding:20px;background:linear-gradient(135deg,#F1F8E9,#E8F5E9)}
+  .mpesa-logo{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+  .mpesa-logo .m-icon{
+    width:44px;height:44px;background:#4CAF50;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:18px;
+  }
+  .mpesa-logo span{font-size:20px;font-weight:800;color:#2E7D32}
+  .amount-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .amount-btn{
+    padding:12px;text-align:center;border-radius:var(--radius-sm);border:2px solid #C8E6C9;
+    background:var(--white);cursor:pointer;font-weight:700;font-size:15px;color:#2E7D32;transition:.15s;
+  }
+  .amount-btn:hover,.amount-btn.selected{background:#4CAF50;color:#fff;border-color:#4CAF50}
+  .amount-btn small{display:block;font-size:10px;font-weight:500;opacity:.7}
+  .btn-mpesa{
+    width:100%;padding:14px;background:#4CAF50;color:#fff;border:none;border-radius:var(--radius-sm);
+    font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);transition:.2s;
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;
+  }
+  .btn-mpesa:hover{background:#388E3C}
+ 
+  /* REPORT FRAUD BTN */
+  .fraud-fab{
+    position:fixed;bottom:80px;right:20px;z-index:300;
+    background:var(--red);color:#fff;border:none;border-radius:30px;
+    padding:12px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);
+    box-shadow:0 4px 20px rgba(239,68,68,.4);display:flex;align-items:center;gap:7px;
+    transition:.2s;animation:pulseRed 2.5s infinite;
+  }
+  @keyframes pulseRed{0%,100%{box-shadow:0 4px 20px rgba(239,68,68,.4)}50%{box-shadow:0 4px 30px rgba(239,68,68,.7)}}
+  .fraud-fab:hover{background:#DC2626;transform:scale(1.04)}
+ 
+  /* MODAL */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:500;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--white);border-radius:20px;padding:32px;width:100%;max-width:440px;box-shadow:var(--shadow-lg);animation:slideUp .25s ease}
+  .modal h3{font-size:18px;font-weight:800;margin-bottom:8px}
+  .modal p{color:var(--gray);font-size:14px;margin-bottom:20px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end}
+ 
+  /* FACILITY CARD */
+  .facility-card{border-radius:var(--radius);border:1px solid var(--border);padding:16px;display:flex;gap:14px;align-items:flex-start;transition:.15s}
+  .facility-card:hover{border-color:var(--blue);box-shadow:0 4px 16px rgba(26,110,255,.1)}
+  .facility-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .facility-info{flex:1}
+  .facility-name{font-weight:700;font-size:14px;color:var(--navy)}
+  .facility-loc{font-size:12px;color:var(--gray);margin-top:2px}
+ 
+  /* NOTIFICATION ITEM */
+  .notif-item{display:flex;gap:12px;padding:12px;border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)}
+  .notif-item.unread{background:var(--blue-light);border-color:#BFDBFE}
+  .notif-dot2{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+ 
+  /* QR RECEIPT */
+  .receipt-header{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;border-radius:12px 12px 0 0;padding:20px 24px;display:flex;justify-content:space-between;align-items:flex-start}
+  .receipt-body{border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;padding:20px 24px}
+  .receipt-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+  .receipt-row:last-child{border-bottom:none}
+  .receipt-row .key{color:var(--gray)}
+  .receipt-row .val{font-weight:600;color:var(--navy)}
+  .qr-box{width:80px;height:80px;background:var(--white);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:36px}
+ 
+  /* BENEFITS ACCORDION */
+  .benefit-item{border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:10px;overflow:hidden}
+  .benefit-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;background:var(--white);font-weight:600;font-size:14px;transition:.15s}
+  .benefit-header:hover{background:var(--bg)}
+  .benefit-body{padding:14px 16px;background:var(--bg);border-top:1px solid var(--border);display:none;font-size:13px;color:var(--slate);line-height:1.7}
+  .benefit-body.open{display:block}
+ 
+  /* RESPONSIVE */
+  @media(max-width:768px){
+    .sidebar{display:none}
+    .mobile-nav{display:block}
+    .fraud-fab{bottom:72px}
+    .form-row{grid-template-columns:1fr}
+    .stat-grid{grid-template-columns:1fr 1fr}
+    .main{padding:16px}
+    .amount-grid{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:480px){
+    .stat-grid{grid-template-columns:1fr}
+    .auth-card{padding:32px 24px}
+  }
+ 
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+ 
+  /* SUPPORT CHAT */
+  .chat-bubble{
+    display:flex;gap:10px;margin-bottom:12px;
+  }
+  .chat-bubble.bot .bubble{background:var(--blue-light);color:var(--navy);border-radius:4px 16px 16px 16px}
+  .chat-bubble.user .bubble{background:var(--blue);color:#fff;border-radius:16px 4px 16px 16px;margin-left:auto}
+  .bubble{padding:10px 14px;font-size:13px;max-width:75%;line-height:1.5}
+  .chat-input-row{display:flex;gap:10px;margin-top:14px}
+  .chat-input-row input{flex:1;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:var(--font);outline:none}
+  .chat-input-row input:focus{border-color:var(--blue)}
+ 
+  /* VERIFICATION */
+  .verify-card{background:linear-gradient(135deg,var(--green-light),#ECFDF5);border:2px solid var(--green);border-radius:var(--radius);padding:24px;text-align:center}
+  .verify-icon{font-size:56px;margin-bottom:12px}
+  .verify-card h3{font-size:20px;font-weight:800;color:#065F46}
+  .verify-card p{color:#047857;font-size:14px;margin-top:6px}
+ 
+  /* SECURITY */
+  .sec-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+  .sec-item:last-child{border-bottom:none}
+  .toggle{width:44px;height:24px;border-radius:12px;background:var(--border);position:relative;cursor:pointer;transition:.2s}
+  .toggle.on{background:var(--green)}
+  .toggle::after{content:'';width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .toggle.on::after{left:23px}
+</style>
+</head>
+<body>
+ 
+<!-- ════════════════════ AUTH SCREEN ════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🛡️</div>
+      <h1>Welcome to SHA-CONNECT</h1>
+      <p>Secure access to your health insurance</p>
+    </div>
+    <div class="auth-field">
+      <label>ID Number / Passport</label>
+      <input type="text" id="login-id" placeholder="Enter your ID number" value="12345678"/>
+    </div>
+    <div class="auth-field">
+      <label>Password / PIN</label>
+      <input type="password" id="login-pin" placeholder="Enter your PIN" value="1234"/>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">🔐 &nbsp;Login to Portal</button>
+    <div class="auth-divider">or</div>
+    <button class="btn-outline" onclick="doLogin()">📱 &nbsp;Biometric Login (Face / Fingerprint)</button>
+    <button class="btn-outline" style="margin-top:10px" onclick="doLogin()">💬 &nbsp;Login via SMS OTP</button>
+    <div class="auth-badges">
+      <div class="auth-badge">🔒 256-bit Encryption</div>
+      <div class="auth-badge">✅ Government Verified System</div>
+    </div>
+    <div class="ussd-bar">
+      <div class="icon">📞</div>
+      <div style="color:#fff"><div style="font-size:12px;opacity:.9">No Smartphone?</div><strong>Dial *147# for USSD Fallback</strong></div>
+    </div>
+    <div class="demo-hint">Demo: any ID + PIN works &nbsp;|&nbsp; <span>SHA-CONNECT v2.0</span></div>
+  </div>
+</div>
+ 
+<!-- ════════════════════ APP SHELL ════════════════════ -->
+<div id="app-shell">
+ 
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-brand">
+      <div class="logo-icon">🛡️</div>
+      <span>SHA-CONNECT</span>
+    </div>
+    <div class="header-right">
+      <div style="position:relative" onclick="toggleDropdown()" id="profile-wrap">
+        <div class="notif-btn" style="cursor:pointer" onclick="event.stopPropagation();showNotifs()">🔔<div class="notif-dot"></div></div>
+      </div>
+      <div style="position:relative">
+        <div class="profile-trigger" onclick="toggleDropdown()">CO</div>
+        <div class="profile-dropdown" id="profile-dd">
+          <div class="pd-header">
+            <div class="pd-name">Clinton Ouma</div>
+            <div class="pd-id">PT-2024-1547</div>
+          </div>
+          <div class="pd-item" onclick="navigate('profile');closeDropdown()">👤 &nbsp;Profile</div>
+          <div class="pd-item" onclick="navigate('dashboard');closeDropdown()">🏠 &nbsp;Dashboard</div>
+          <div class="pd-item logout" onclick="showLogoutModal()">🚪 &nbsp;Sign Out</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- BODY -->
+  <div class="app-body">
+ 
+    <!-- SIDEBAR (desktop) -->
+    <nav class="sidebar" id="sidebar">
+      <div class="nav-section-label">Main</div>
+      <button class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')"><span class="ni-icon">🏠</span>Dashboard</button>
+      <button class="nav-item" data-page="profile" onclick="navigate('profile')"><span class="ni-icon">👤</span>My Profile</button>
+      <button class="nav-item" data-page="contributions" onclick="navigate('contributions')"><span class="ni-icon">💳</span>Contributions</button>
+      <button class="nav-item" data-page="benefits" onclick="navigate('benefits')"><span class="ni-icon">🎁</span>Benefits & Coverage</button>
+      <div class="nav-section-label">Services</div>
+      <button class="nav-item" data-page="facilities" onclick="navigate('facilities')"><span class="ni-icon">🏥</span>Accredited Facilities</button>
+      <button class="nav-item" data-page="verification" onclick="navigate('verification')"><span class="ni-icon">✅</span>Service Verification</button>
+      <button class="nav-item" data-page="claims" onclick="navigate('claims')"><span class="ni-icon">📋</span>Claims Tracking</button>
+      <button class="nav-item" data-page="reimbursement" onclick="navigate('reimbursement')"><span class="ni-icon">💰</span>Reimbursement</button>
+      <div class="nav-section-label">Records</div>
+      <button class="nav-item" data-page="records" onclick="navigate('records')"><span class="ni-icon">📁</span>Digital Records</button>
+      <button class="nav-item" data-page="notifications" onclick="navigate('notifications')"><span class="ni-icon">🔔</span>Notifications</button>
+      <button class="nav-item" data-page="feedback" onclick="navigate('feedback')"><span class="ni-icon">📢</span>Feedback & Reports</button>
+      <button class="nav-item" data-page="support" onclick="navigate('support')"><span class="ni-icon">🆘</span>Support</button>
+      <button class="nav-item" data-page="security" onclick="navigate('security')"><span class="ni-icon">🔒</span>Security</button>
+    </nav>
+ 
+    <!-- MAIN CONTENT -->
+    <main class="main" id="main-content">
+ 
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h2>👋 Welcome back, Clinton!</h2>
+          <p>Your health coverage summary for April 2026</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card sc-blue"><div class="label">Contribution Status</div><div class="value">✓ Active</div><div class="sub">Last paid: Mar 2026</div></div>
+          <div class="stat-card sc-teal"><div class="label">Balance</div><div class="value">KES 0</div><div class="sub">No arrears</div></div>
+          <div class="stat-card sc-amber"><div class="label">Open Claims</div><div class="value">2</div><div class="sub">In progress</div></div>
+          <div class="stat-card sc-purple"><div class="label">Dependents</div><div class="value">3</div><div class="sub">All covered</div></div>
+          <div class="stat-card sc-green"><div class="label">Benefit Limit</div><div class="value">92%</div><div class="sub">KES 184K / 200K</div></div>
+          <div class="stat-card sc-red"><div class="label">Alerts</div><div class="value">1</div><div class="sub">Action needed</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-title">📅 Recent Visits</div>
+            <table><thead><tr><th>Date</th><th>Facility</th><th>Status</th></tr></thead><tbody>
+              <tr><td>12 Apr</td><td>KNH</td><td><span class="badge badge-green">✓ Covered</span></td></tr>
+              <tr><td>03 Apr</td><td>Aga Khan</td><td><span class="badge badge-blue">Processing</span></td></tr>
+              <tr><td>18 Mar</td><td>MP Shah</td><td><span class="badge badge-green">✓ Covered</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 Claim Summary</div>
+            <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Approved</span><span class="badge badge-green">8</span></div><div class="progress-bar"><div class="progress-fill" style="width:80%;background:var(--green)"></div></div></div>
+            <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Pending</span><span class="badge badge-amber">2</span></div><div class="progress-bar"><div class="progress-fill" style="width:20%;background:var(--amber)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Rejected</span><span class="badge badge-red">1</span></div><div class="progress-bar"><div class="progress-fill" style="width:10%;background:var(--red)"></div></div></div>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border-color:#FCD34D">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:24px">⚠️</span>
+            <div><div style="font-weight:700;color:#92400E">Action Required</div><div style="font-size:13px;color:#78350F">Your April 2026 contribution is due. Pay before 30 Apr to avoid suspension.</div></div>
+            <button class="btn btn-amber" style="margin-left:auto;background:#F59E0B;color:#fff;flex-shrink:0" onclick="navigate('contributions')">Pay Now →</button>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── PROFILE ── -->
+      <div class="page" id="page-profile">
+        <div class="page-header"><h2>👤 My Profile</h2><p>Your personal details and account information</p></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-title">🪪 Primary Information</div>
+            <div class="receipt-row"><span class="key">Last Name</span><span class="val">Ouma</span></div>
+            <div class="receipt-row"><span class="key">First Name</span><span class="val">Clinton</span></div>
+            <div class="receipt-row"><span class="key">Middle Name</span><span class="val">Juma</span></div>
+            <div class="receipt-row"><span class="key">National ID</span><span class="val font-mono">12345678</span></div>
+            <div class="receipt-row"><span class="key">Citizenship</span><span class="val">Kenyan</span></div>
+            <div class="receipt-row"><span class="key">Sex</span><span class="val">Male</span></div>
+            <div class="receipt-row"><span class="key">Date of Birth</span><span class="val">15 Jun 1992</span></div>
+            <div class="receipt-row"><span class="key">KRA PIN</span><span class="val" style="font-family:'JetBrains Mono',monospace">A001234567B</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📋 Personal & Contact</div>
+            <div class="receipt-row"><span class="key">Employment</span><span class="val">Employed</span></div>
+            <div class="receipt-row"><span class="key">Income Band</span><span class="val">KES 20K–50K</span></div>
+            <div class="receipt-row"><span class="key">Disability</span><span class="val">None</span></div>
+            <div class="receipt-row"><span class="key">Marital Status</span><span class="val">Married</span></div>
+            <div class="receipt-row"><span class="key">Phone</span><span class="val">+254 712 345 678</span></div>
+            <div class="receipt-row"><span class="key">Email</span><span class="val">clinton.ouma@email.com</span></div>
+            <div class="receipt-row"><span class="key">County</span><span class="val">Nairobi</span></div>
+            <div class="receipt-row"><span class="key">Sub-County</span><span class="val">Westlands</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">👨‍👩‍👧‍👦 Dependents</div>
+          <table><thead><tr><th>Name</th><th>Relationship</th><th>DOB</th><th>Status</th></tr></thead><tbody>
+            <tr><td>Alice Ouma</td><td>Spouse</td><td>22 Mar 1994</td><td><span class="badge badge-green">✓ Active</span></td></tr>
+            <tr><td>Brian Ouma</td><td>Son</td><td>10 Jan 2018</td><td><span class="badge badge-green">✓ Active</span></td></tr>
+            <tr><td>Cynthia Ouma</td><td>Daughter</td><td>05 May 2020</td><td><span class="badge badge-green">✓ Active</span></td></tr>
+          </tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-title">📄 Insurance Card / Form</div>
+          <div style="background:linear-gradient(135deg,var(--blue-light),var(--teal-light));border-radius:10px;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--gray);text-transform:uppercase">Member Number</div>
+              <div style="font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--navy)">AFYA-2024-001547</div>
+              <div style="font-size:12px;color:var(--gray);margin-top:2px">Registered: 01 Jan 2024</div>
+            </div>
+            <div style="background:var(--white);border-radius:8px;padding:10px;text-align:center;font-size:40px" title="QR Code">
+              ▦<div style="font-size:9px;margin-top:2px;color:var(--gray);font-family:'JetBrains Mono',monospace">QR CODE</div>
+            </div>
+          </div>
+          <button class="btn btn-blue" onclick="downloadInsuranceForm()">⬇️ &nbsp;Download Insurance Form (PDF)</button>
+          <div style="font-size:12px;color:var(--gray);margin-top:8px">Includes primary info, personal details, contact info, member number & QR code</div>
+        </div>
+        <button class="btn btn-red-faded" style="width:100%;justify-content:center;margin-top:4px" onclick="showLogoutModal()">🚪 &nbsp;Sign Out</button>
+      </div>
+ 
+      <!-- ── CONTRIBUTIONS ── -->
+      <div class="page" id="page-contributions">
+        <div class="page-header"><h2>💳 Contributions</h2><p>Track your payments and make new contributions</p></div>
+        <div class="stat-grid">
+          <div class="stat-card sc-green"><div class="label">Total Paid (2026)</div><div class="value">KES 7,200</div><div class="sub">6 months × 1,200</div></div>
+          <div class="stat-card sc-teal"><div class="label">Current Balance</div><div class="value">KES 0</div><div class="sub">No arrears</div></div>
+          <div class="stat-card sc-amber"><div class="label">Next Due</div><div class="value">30 Apr</div><div class="sub">KES 1,200</div></div>
+          <div class="stat-card sc-blue"><div class="label">Eligibility</div><div class="value">✓ Active</div><div class="sub">Expires Dec 2026</div></div>
+        </div>
+        <div class="mpesa-card card" style="margin-bottom:16px">
+          <div class="mpesa-logo">
+            <div class="m-icon">M</div>
+            <span>M-PESA</span>
+            <span style="font-size:12px;color:#388E3C;margin-left:8px">Lipa Na M-Pesa</span>
+          </div>
+          <div class="form-group"><label>Phone Number</label><input type="tel" id="mpesa-phone" placeholder="+254 7XX XXX XXX" value="+254 712 345 678"/></div>
+          <div style="font-size:13px;font-weight:600;color:#2E7D32;margin-bottom:10px">Select Amount</div>
+          <div class="amount-grid">
+            <div class="amount-btn selected" onclick="selectAmount(this,'1200')">KES 1,200<small>Monthly</small></div>
+            <div class="amount-btn" onclick="selectAmount(this,'2400')">KES 2,400<small>2 Months</small></div>
+            <div class="amount-btn" onclick="selectAmount(this,'3600')">KES 3,600<small>3 Months</small></div>
+          </div>
+          <div class="form-group" style="margin-top:10px"><label>Or enter custom amount</label><input type="number" id="mpesa-amount" placeholder="KES 0" value="1200"/></div>
+          <div style="background:var(--white);border-radius:var(--radius-sm);padding:12px;font-size:12px;color:#2E7D32;margin-bottom:4px">
+            <div>📋 <strong>Paybill:</strong> 800900 &nbsp;|&nbsp; <strong>Account:</strong> PT-2024-1547</div>
+            <div style="margin-top:4px">1. Enter phone → 2. Select amount → 3. Click Pay → 4. Enter M-Pesa PIN on phone</div>
+          </div>
+          <button class="btn-mpesa" onclick="simulateMpesa()">📱 &nbsp;Pay via M-Pesa</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📜 Payment History</div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Receipt No.</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
+            <tr><td>01 Mar 2026</td><td style="font-family:'JetBrains Mono',monospace">MPESA-XK8291</td><td>KES 1,200</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Confirmed</span></td></tr>
+            <tr><td>01 Feb 2026</td><td style="font-family:'JetBrains Mono',monospace">MPESA-AB4421</td><td>KES 1,200</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Confirmed</span></td></tr>
+            <tr><td>01 Jan 2026</td><td style="font-family:'JetBrains Mono',monospace">MPESA-CC1109</td><td>KES 2,400</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Confirmed</span></td></tr>
+            <tr><td>01 Nov 2025</td><td style="font-family:'JetBrains Mono',monospace">MPESA-ZZ5530</td><td>KES 1,200</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Confirmed</span></td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+ 
+      <!-- ── BENEFITS ── -->
+      <div class="page" id="page-benefits">
+        <div class="page-header"><h2>🎁 Benefits & Coverage</h2><p>Understand exactly what you and your family are entitled to</p></div>
+        <div class="stat-grid">
+          <div class="stat-card sc-blue"><div class="label">Annual Limit</div><div class="value">200K</div><div class="sub">KES 200,000</div></div>
+          <div class="stat-card sc-green"><div class="label">Used</div><div class="value">KES 16K</div><div class="sub">8% of limit</div></div>
+          <div class="stat-card sc-teal"><div class="label">Remaining</div><div class="value">KES 184K</div><div class="sub">92% available</div></div>
+          <div class="stat-card sc-purple"><div class="label">Dependents Covered</div><div class="value">3</div><div class="sub">Spouse + 2 children</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 Coverage Details</div>
+          <div id="benefits-accordion">
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>🏥 Inpatient Care</span><span class="badge badge-green">KES 120,000 / yr</span></div><div class="benefit-body">Covers hospitalization, surgery, ICU, specialist consultations during admission. Includes up to 30 days per year. Available at all SHA-accredited Level 4 hospitals and above.</div></div>
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>🩺 Outpatient Care</span><span class="badge badge-blue">KES 30,000 / yr</span></div><div class="benefit-body">Covers GP and specialist visits, diagnostic tests, prescribed drugs, physiotherapy, and radiology at approved outpatient clinics.</div></div>
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>🤰 Maternity</span><span class="badge badge-purple">KES 20,000 / delivery</span></div><div class="benefit-body">Normal delivery, C-section, antenatal care (4 visits), postnatal care (2 visits). Covers mother and newborn for the first 14 days.</div></div>
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>🦷 Dental</span><span class="badge badge-amber">KES 15,000 / yr</span></div><div class="benefit-body">Consultation, scaling, extractions, fillings. Excludes cosmetic dental work and orthodontics.</div></div>
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>👁️ Optical</span><span class="badge badge-teal" style="background:var(--teal-light);color:#065F46">KES 10,000 / yr</span></div><div class="benefit-body">Eye examination, prescription glasses/lenses (frames capped at KES 5,000). Excludes LASIK and cosmetic lenses.</div></div>
+            <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)"><span>🧠 Mental Health</span><span class="badge badge-purple">KES 15,000 / yr</span></div><div class="benefit-body">Outpatient psychologist/psychiatrist sessions (up to 12 per year), inpatient mental health care at approved facilities.</div></div>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border-color:#FCD34D">
+          <div class="card-title" style="color:#92400E">⚠️ Exclusions</div>
+          <div style="font-size:13px;color:#78350F;line-height:1.8">Pre-existing conditions (first 12 months) &bull; Cosmetic surgery &bull; Experimental treatments &bull; Injuries from criminal acts &bull; Self-inflicted injuries &bull; War / civil unrest injuries &bull; Traditional medicine not approved by MOH</div>
+        </div>
+      </div>
+ 
+      <!-- ── FACILITIES ── -->
+      <div class="page" id="page-facilities">
+        <div class="page-header"><h2>🏥 Accredited Facilities</h2><p>Only visit SHA-verified providers to ensure full coverage</p></div>
+        <div class="form-group" style="max-width:320px"><input type="text" placeholder="🔍 Search facility or location…" oninput="filterFacilities(this.value)"/></div>
+        <div id="facilities-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+          <div class="facility-card card" data-name="Kenyatta National Hospital Nairobi"><div class="facility-icon" style="background:#EBF2FF">🏥</div><div class="facility-info"><div class="facility-name">Kenyatta National Hospital</div><div class="facility-loc">📍 Nairobi CBD</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-blue">Level 6</span></div></div></div>
+          <div class="facility-card card" data-name="Aga Khan University Hospital Nairobi"><div class="facility-icon" style="background:#EDE9FE">🏥</div><div class="facility-info"><div class="facility-name">Aga Khan University Hospital</div><div class="facility-loc">📍 Parklands, Nairobi</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-purple">Private</span></div></div></div>
+          <div class="facility-card card" data-name="MP Shah Hospital Nairobi"><div class="facility-icon" style="background:#D1FAE5">🏥</div><div class="facility-info"><div class="facility-name">MP Shah Hospital</div><div class="facility-loc">📍 Parklands, Nairobi</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-teal" style="background:var(--teal-light);color:#065F46">Private</span></div></div></div>
+          <div class="facility-card card" data-name="Nairobi Hospital"><div class="facility-icon" style="background:#FEE2E2">🏥</div><div class="facility-info"><div class="facility-name">The Nairobi Hospital</div><div class="facility-loc">📍 Upper Hill, Nairobi</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-blue">Level 5</span></div></div></div>
+          <div class="facility-card card" data-name="Pumwani Maternity Hospital"><div class="facility-icon" style="background:#FEF3C7">🏥</div><div class="facility-info"><div class="facility-name">Pumwani Maternity Hospital</div><div class="facility-loc">📍 Eastlands, Nairobi</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-amber">Public</span></div></div></div>
+          <div class="facility-card card" data-name="Mombasa Coast General Hospital"><div class="facility-icon" style="background:#E0FAF7">🏥</div><div class="facility-info"><div class="facility-name">Coast General Hospital</div><div class="facility-loc">📍 Mombasa</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge badge-green">✓ Accredited</span><span class="badge badge-blue">Level 5</span></div></div></div>
+        </div>
+      </div>
+ 
+      <!-- ── VERIFICATION ── -->
+      <div class="page" id="page-verification">
+        <div class="page-header"><h2>✅ Service Verification</h2><p>Verify your eligibility at point of care</p></div>
+        <div class="verify-card card" style="margin-bottom:16px">
+          <div class="verify-icon">✅</div>
+          <h3>Clinton Ouma — ELIGIBLE</h3>
+          <p>Member No: AFYA-2024-001547 &nbsp;|&nbsp; Valid through: Dec 2026</p>
+          <div style="display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap">
+            <span class="badge badge-green">● Inpatient Active</span>
+            <span class="badge badge-blue">● Outpatient Active</span>
+            <span class="badge badge-purple">● Dependents: 3</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔍 Verify a Member</div>
+          <div class="form-row">
+            <div class="form-group"><label>Member ID / National ID</label><input type="text" placeholder="Enter ID number"/></div>
+            <div class="form-group"><label>Date of Birth</label><input type="date"/></div>
+          </div>
+          <button class="btn btn-blue" onclick="simulateVerify()">🔍 &nbsp;Verify Eligibility</button>
+        </div>
+        <div class="card" id="verify-result" style="display:none;background:var(--green-light);border-color:var(--green)">
+          <div style="display:flex;align-items:center;gap:12px"><span style="font-size:32px">✅</span><div><div style="font-weight:700;color:#065F46;font-size:16px">Verification Successful</div><div style="font-size:13px;color:#047857">Member is active and eligible for services</div></div></div>
+        </div>
+      </div>
+ 
+      <!-- ── CLAIMS ── -->
+      <div class="page" id="page-claims">
+        <div class="page-header"><h2>📋 Claims Tracking</h2><p>Monitor every step of your claim in real time</p></div>
+        <div class="card">
+          <div class="card-title">Claim #SHA-CLM-2026-0042 &nbsp;<span class="badge badge-blue">In Progress</span></div>
+          <div style="font-size:13px;color:var(--gray);margin-bottom:16px">KNH · Outpatient · KES 4,500 · Submitted 10 Apr 2026</div>
+          <div class="timeline">
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Claim Submitted</div><div class="tl-sub">10 Apr 2026 · 09:14 AM</div></div>
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Documents Received</div><div class="tl-sub">10 Apr 2026 · 11:32 AM</div></div>
+            <div class="tl-item"><div class="tl-dot active"></div><div class="tl-title">Under Review</div><div class="tl-sub">In progress · Est. 2 working days</div></div>
+            <div class="tl-item"><div class="tl-dot pending"></div><div class="tl-title">Approval</div><div class="tl-sub">Pending</div></div>
+            <div class="tl-item"><div class="tl-dot pending"></div><div class="tl-title">Reimbursement Processed</div><div class="tl-sub">Pending</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Claim #SHA-CLM-2026-0031 &nbsp;<span class="badge badge-green">Approved</span></div>
+          <div style="font-size:13px;color:var(--gray);margin-bottom:16px">Aga Khan · Specialist Consultation · KES 8,000 · Submitted 03 Apr 2026</div>
+          <div class="timeline">
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Claim Submitted</div><div class="tl-sub">03 Apr 2026</div></div>
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Documents Received</div><div class="tl-sub">03 Apr 2026</div></div>
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Reviewed & Approved</div><div class="tl-sub">05 Apr 2026</div></div>
+            <div class="tl-item"><div class="tl-dot done"></div><div class="tl-title">Reimbursement Processed</div><div class="tl-sub">07 Apr 2026 · KES 8,000 → M-Pesa</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📤 Submit New Claim</div>
+          <div class="form-row">
+            <div class="form-group"><label>Facility Name</label><input type="text" placeholder="Hospital / Clinic name"/></div>
+            <div class="form-group"><label>Date of Service</label><input type="date"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Service Type</label><select><option>Inpatient</option><option>Outpatient</option><option>Maternity</option><option>Dental</option><option>Optical</option></select></div>
+            <div class="form-group"><label>Amount (KES)</label><input type="number" placeholder="0.00"/></div>
+          </div>
+          <div class="form-group"><label>Upload Documents</label><input type="file" multiple/></div>
+          <button class="btn btn-blue">📤 &nbsp;Submit Claim</button>
+        </div>
+      </div>
+ 
+      <!-- ── REIMBURSEMENT ── -->
+      <div class="page" id="page-reimbursement">
+        <div class="page-header"><h2>💰 Reimbursement</h2><p>Track your payment status and expected timelines</p></div>
+        <div class="stat-grid">
+          <div class="stat-card sc-green"><div class="label">Total Reimbursed</div><div class="value">KES 28K</div><div class="sub">YTD 2026</div></div>
+          <div class="stat-card sc-amber"><div class="label">Pending</div><div class="value">KES 4,500</div><div class="sub">1 claim in review</div></div>
+          <div class="stat-card sc-blue"><div class="label">Next Expected</div><div class="value">2 days</div><div class="sub">Est. 14 Apr 2026</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">💳 Reimbursement History</div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Claim Ref</th><th>Amount</th><th>Channel</th><th>Status</th></tr></thead><tbody>
+            <tr><td>07 Apr 2026</td><td style="font-family:'JetBrains Mono',monospace">SHA-CLM-0031</td><td>KES 8,000</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Paid</span></td></tr>
+            <tr><td>15 Mar 2026</td><td style="font-family:'JetBrains Mono',monospace">SHA-CLM-0021</td><td>KES 12,000</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Paid</span></td></tr>
+            <tr><td>20 Feb 2026</td><td style="font-family:'JetBrains Mono',monospace">SHA-CLM-0014</td><td>KES 8,000</td><td>M-Pesa</td><td><span class="badge badge-green">✓ Paid</span></td></tr>
+            <tr><td>10 Apr 2026</td><td style="font-family:'JetBrains Mono',monospace">SHA-CLM-0042</td><td>KES 4,500</td><td>Pending</td><td><span class="badge badge-amber">⏳ Processing</span></td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,var(--teal-light),#ECFDF5);border-color:var(--teal)">
+          <div style="display:flex;align-items:center;gap:12px"><span style="font-size:28px">📱</span><div><div style="font-weight:700;color:#065F46">Reimbursements go directly to your M-Pesa</div><div style="font-size:13px;color:#047857">Phone: +254 712 345 678 · Processed within 2–5 business days after approval</div></div></div>
+        </div>
+      </div>
+ 
+      <!-- ── RECORDS ── -->
+      <div class="page" id="page-records">
+        <div class="page-header"><h2>📁 Digital Records</h2><p>All your treatments, costs, and transactions — tamper-proof</p></div>
+        <div class="card">
+          <div class="card-title">🗂️ Medical Receipts</div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Facility</th><th>Treatment</th><th>Cost</th><th>SHA Covered</th><th>Receipt</th></tr></thead><tbody>
+            <tr><td>12 Apr 2026</td><td>KNH</td><td>Outpatient Consultation</td><td>KES 4,500</td><td>KES 4,500</td><td><button class="btn btn-ghost btn-sm">⬇️ PDF</button></td></tr>
+            <tr><td>03 Apr 2026</td><td>Aga Khan</td><td>Specialist + Labs</td><td>KES 8,000</td><td>KES 8,000</td><td><button class="btn btn-ghost btn-sm">⬇️ PDF</button></td></tr>
+            <tr><td>18 Mar 2026</td><td>MP Shah</td><td>X-Ray + Consultation</td><td>KES 6,200</td><td>KES 6,200</td><td><button class="btn btn-ghost btn-sm">⬇️ PDF</button></td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📄 Sample Digital Receipt</div>
+          <div class="receipt-header">
+            <div><div style="font-size:18px;font-weight:800">SHA-CONNECT</div><div style="font-size:12px;opacity:.85">Official Medical Receipt</div></div>
+            <div class="qr-box">▦</div>
+          </div>
+          <div class="receipt-body">
+            <div class="receipt-row"><span class="key">Receipt No.</span><span class="val" style="font-family:'JetBrains Mono',monospace">SHA-RCP-2026-00412</span></div>
+            <div class="receipt-row"><span class="key">Patient</span><span class="val">Clinton Ouma · PT-2024-1547</span></div>
+            <div class="receipt-row"><span class="key">Facility</span><span class="val">Kenyatta National Hospital</span></div>
+            <div class="receipt-row"><span class="key">Service</span><span class="val">Outpatient Consultation</span></div>
+            <div class="receipt-row"><span class="key">Date</span><span class="val">12 April 2026</span></div>
+            <div class="receipt-row"><span class="key">Total Cost</span><span class="val">KES 4,500</span></div>
+            <div class="receipt-row"><span class="key">SHA Covered</span><span class="val" style="color:var(--green)">KES 4,500 ✓</span></div>
+            <div class="receipt-row"><span class="key">Out of Pocket</span><span class="val">KES 0</span></div>
+            <div style="margin-top:10px;font-size:11px;color:var(--gray);text-align:center">This record is digitally signed and tamper-proof · SHA-CONNECT v2.0</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── NOTIFICATIONS ── -->
+      <div class="page" id="page-notifications">
+        <div class="page-header"><h2>🔔 Notifications & Alerts</h2><p>Stay informed about your account activity</p></div>
+        <div class="notif-item unread"><div class="notif-dot2" style="background:var(--amber)"></div><div><div style="font-weight:600;font-size:14px">⚠️ Contribution Due</div><div style="font-size:13px;color:var(--gray)">Your April 2026 contribution of KES 1,200 is due by 30 Apr 2026. Pay to avoid suspension.</div><div style="font-size:11px;color:var(--gray);margin-top:4px">Today, 08:00 AM</div></div></div>
+        <div class="notif-item unread"><div class="notif-dot2" style="background:var(--blue)"></div><div><div style="font-weight:600;font-size:14px">📋 Claim Update</div><div style="font-size:13px;color:var(--gray)">Claim #SHA-CLM-2026-0042 is now under review. Expected decision in 2 business days.</div><div style="font-size:11px;color:var(--gray);margin-top:4px">Today, 07:45 AM</div></div></div>
+        <div class="notif-item"><div class="notif-dot2" style="background:var(--green)"></div><div><div style="font-weight:600;font-size:14px">💰 Reimbursement Received</div><div style="font-size:13px;color:var(--gray)">KES 8,000 has been sent to your M-Pesa (+254 712 345 678) for Claim #SHA-CLM-0031.</div><div style="font-size:11px;color:var(--gray);margin-top:4px">07 Apr 2026, 02:13 PM</div></div></div>
+        <div class="notif-item"><div class="notif-dot2" style="background:var(--purple)"></div><div><div style="font-weight:600;font-size:14px">✅ Claim Approved</div><div style="font-size:13px;color:var(--gray)">Claim #SHA-CLM-0031 has been fully approved. Reimbursement is being processed.</div><div style="font-size:11px;color:var(--gray);margin-top:4px">05 Apr 2026, 11:00 AM</div></div></div>
+        <div class="notif-item"><div class="notif-dot2" style="background:var(--teal)"></div><div><div style="font-weight:600;font-size:14px">💳 Payment Confirmed</div><div style="font-size:13px;color:var(--gray)">Your March contribution of KES 1,200 was successfully received via M-Pesa.</div><div style="font-size:11px;color:var(--gray);margin-top:4px">01 Mar 2026, 09:02 AM</div></div></div>
+      </div>
+ 
+      <!-- ── FEEDBACK ── -->
+      <div class="page" id="page-feedback">
+        <div class="page-header"><h2>📢 Feedback & Reports</h2><p>Report issues, overcharging, or fraud directly to SHA</p></div>
+        <div class="card" style="background:linear-gradient(135deg,var(--red-light),#FEE2E2);border-color:#FECACA;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="font-size:24px">🚨</span><div style="font-weight:700;color:#991B1B;font-size:16px">Report Fraud or Overcharging</div></div>
+          <div style="font-size:13px;color:#7F1D1D">All reports are confidential and handled by SHA's Integrity Unit. You may report anonymously.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">📝 Submit a Report</div>
+          <div class="form-group"><label>Report Type</label><select><option>Overcharging by facility</option><option>Unauthorized claim</option><option>Identity fraud</option><option>Poor service quality</option><option>Corrupt staff conduct</option><option>Other</option></select></div>
+          <div class="form-row">
+            <div class="form-group"><label>Facility Involved</label><input type="text" placeholder="Name of hospital/clinic"/></div>
+            <div class="form-group"><label>Date of Incident</label><input type="date"/></div>
+          </div>
+          <div class="form-group"><label>Description</label><textarea placeholder="Describe what happened in detail…"></textarea></div>
+          <div class="form-group"><label>Evidence (optional)</label><input type="file" multiple/></div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="anon" style="width:auto"/><label for="anon" style="font-size:14px">Submit anonymously</label></div>
+          <button class="btn btn-blue">🚨 &nbsp;Submit Report</button>
+        </div>
+        <div class="card">
+          <div class="card-title">💬 General Feedback</div>
+          <div class="form-group"><label>Your Feedback</label><textarea placeholder="How can we improve SHA-CONNECT? Share your experience…"></textarea></div>
+          <div style="display:flex;gap:8px;margin-bottom:14px">
+            <span style="font-size:24px;cursor:pointer" title="Rate 1">⭐</span>
+            <span style="font-size:24px;cursor:pointer" title="Rate 2">⭐</span>
+            <span style="font-size:24px;cursor:pointer" title="Rate 3">⭐</span>
+            <span style="font-size:24px;cursor:pointer" title="Rate 4">⭐</span>
+            <span style="font-size:24px;cursor:pointer" title="Rate 5">⭐</span>
+          </div>
+          <button class="btn btn-teal">📤 &nbsp;Submit Feedback</button>
+        </div>
+      </div>
+ 
+      <!-- ── SUPPORT ── -->
+      <div class="page" id="page-support">
+        <div class="page-header"><h2>🆘 Support & Help</h2><p>Get assistance whenever you need it</p></div>
+        <div class="stat-grid" style="margin-bottom:20px">
+          <div class="stat-card sc-blue" style="cursor:pointer"><div class="label">📞 Call Centre</div><div class="value" style="font-size:20px">0800 723 456</div><div class="sub">Mon–Fri 8am–6pm (Free)</div></div>
+          <div class="stat-card sc-teal" style="cursor:pointer"><div class="label">💬 WhatsApp</div><div class="value" style="font-size:20px">+254 700 SHA</div><div class="sub">24/7 automated + human</div></div>
+          <div class="stat-card sc-purple" style="cursor:pointer"><div class="label">📧 Email</div><div class="value" style="font-size:20px">help@sha.go.ke</div><div class="sub">Response within 24hrs</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🤖 Live Chat Support</div>
+          <div id="chat-messages" style="height:240px;overflow-y:auto;padding:4px">
+            <div class="chat-bubble bot"><div class="bubble">👋 Hello Clinton! I'm SHA-Bot. How can I help you today?</div></div>
+            <div class="chat-bubble bot"><div class="bubble">You can ask me about your claims, benefits, contributions, or facilities.</div></div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Type your question…" onkeydown="if(event.key==='Enter')sendChat()"/>
+            <button class="btn btn-blue" onclick="sendChat()">Send →</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">❓ FAQ</div>
+          <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)">How do I check my contribution status?</div><div class="benefit-body">Go to the Contributions tab from the menu. You'll see your payment history, balance, and eligibility status.</div></div>
+          <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)">How long does claim processing take?</div><div class="benefit-body">Outpatient claims are processed within 3–5 working days. Inpatient claims may take 7–14 days depending on documentation.</div></div>
+          <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)">Can I add a new dependent?</div><div class="benefit-body">Visit the nearest SHA office or call 0800 723 456. Bring the dependent's birth certificate / marriage certificate and your National ID.</div></div>
+          <div class="benefit-item"><div class="benefit-header" onclick="toggleBenefit(this)">What happens if I don't pay my monthly contribution?</div><div class="benefit-body">After 30 days of non-payment, your account is suspended. Benefits resume after full arrears are cleared.</div></div>
+        </div>
+      </div>
+ 
+      <!-- ── SECURITY ── -->
+      <div class="page" id="page-security">
+        <div class="page-header"><h2>🔒 Security & Data Integrity</h2><p>Protect your account and personal information</p></div>
+        <div class="card">
+          <div class="card-title">🛡️ Security Settings</div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">Two-Factor Authentication (2FA)</div><div style="font-size:12px;color:var(--gray)">Receive OTP via SMS on login</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">Biometric Login</div><div style="font-size:12px;color:var(--gray)">Face / Fingerprint authentication</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">Login Alerts</div><div style="font-size:12px;color:var(--gray)">Notify me of new device logins</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">Transaction Notifications</div><div style="font-size:12px;color:var(--gray)">SMS alert on every claim/payment</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">Session Timeout (15 min)</div><div style="font-size:12px;color:var(--gray)">Auto-logout when inactive</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔑 Change PIN / Password</div>
+          <div class="form-group"><label>Current PIN</label><input type="password" placeholder="••••"/></div>
+          <div class="form-row">
+            <div class="form-group"><label>New PIN</label><input type="password" placeholder="••••"/></div>
+            <div class="form-group"><label>Confirm New PIN</label><input type="password" placeholder="••••"/></div>
+          </div>
+          <button class="btn btn-blue">🔑 &nbsp;Update PIN</button>
+        </div>
+        <div class="card" style="background:var(--green-light);border-color:var(--green)">
+          <div class="card-title" style="color:#065F46">🔐 Data Protection</div>
+          <div style="font-size:13px;color:#047857;line-height:1.8">
+            ✅ All data is encrypted with 256-bit AES encryption<br>
+            ✅ Compliant with Kenya Data Protection Act 2019<br>
+            ✅ Government-grade security infrastructure<br>
+            ✅ Audit logs maintained for all transactions<br>
+            ✅ Data cannot be altered without authorization trail
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🖥️ Active Sessions</div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">📱 Android · Nairobi, KE</div><div style="font-size:12px;color:var(--gray)">Current session · Chrome 124</div></div><span class="badge badge-green">Current</span></div>
+          <div class="sec-item"><div><div style="font-weight:600;font-size:14px">💻 Windows PC · Nairobi, KE</div><div style="font-size:12px;color:var(--gray)">Last active: 15 Apr 2026</div></div><button class="btn btn-red-faded btn-sm">Revoke</button></div>
+        </div>
+      </div>
+ 
+    </main>
+  </div>
+ 
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <div class="mobile-nav-inner">
+      <div class="mob-nav-item active" data-page="dashboard" onclick="navigate('dashboard')"><div class="icon">🏠</div>Home</div>
+      <div class="mob-nav-item" data-page="profile" onclick="navigate('profile')"><div class="icon">👤</div>Profile</div>
+      <div class="mob-nav-item" data-page="contributions" onclick="navigate('contributions')"><div class="icon">💳</div>Pay</div>
+      <div class="mob-nav-item" data-page="benefits" onclick="navigate('benefits')"><div class="icon">🎁</div>Benefits</div>
+      <div class="mob-nav-item" data-page="facilities" onclick="navigate('facilities')"><div class="icon">🏥</div>Facilities</div>
+      <div class="mob-nav-item" data-page="claims" onclick="navigate('claims')"><div class="icon">📋</div>Claims</div>
+      <div class="mob-nav-item" data-page="records" onclick="navigate('records')"><div class="icon">📁</div>Records</div>
+      <div class="mob-nav-item" data-page="notifications" onclick="navigate('notifications')"><div class="icon">🔔</div>Alerts</div>
+      <div class="mob-nav-item" data-page="support" onclick="navigate('support')"><div class="icon">🆘</div>Help</div>
+      <div class="mob-nav-item" data-page="security" onclick="navigate('security')"><div class="icon">🔒</div>Security</div>
+    </div>
+  </nav>
+ 
+</div><!-- end app-shell -->
+ 
+<!-- REPORT FRAUD FAB -->
+<button class="fraud-fab" onclick="navigate('feedback');window.scrollTo(0,0)">🚨 Report Fraud</button>
+ 
+<!-- LOGOUT MODAL -->
+<div class="modal-overlay" id="logout-modal">
+  <div class="modal">
+    <h3>🚪 Confirm Logout</h3>
+    <p>Are you sure you want to sign out of SHA-CONNECT? Your session will be securely ended.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeLogoutModal()">Cancel</button>
+      <button class="btn" style="background:var(--red);color:#fff" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- MPESA SUCCESS MODAL -->
+<div class="modal-overlay" id="mpesa-modal">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:52px;margin-bottom:12px">✅</div>
+    <h3>M-Pesa Request Sent!</h3>
+    <p>Check your phone (<strong>+254 712 345 678</strong>) and enter your M-Pesa PIN to complete the payment of <strong>KES <span id="mpesa-amount-display">1,200</span></strong>.</p>
+    <div style="background:var(--green-light);border-radius:var(--radius-sm);padding:12px;margin:16px 0;font-size:13px;color:#065F46"><strong>Paybill: 800900 · Account: PT-2024-1547</strong></div>
+    <button class="btn btn-blue" style="width:100%" onclick="document.getElementById('mpesa-modal').classList.remove('open')">Done</button>
+  </div>
+</div>
+ 
+<script>
+  // ── AUTH ──
+  function doLogin(){
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('app-shell').classList.add('active');
+  }
+  function doLogout(){
+    document.getElementById('logout-modal').classList.remove('open');
+    document.getElementById('app-shell').classList.remove('active');
+    document.getElementById('auth-screen').style.display='flex';
+  }
+ 
+  // ── NAVIGATION ──
+  function navigate(page){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-item,.mob-nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('page-'+page)?.classList.add('active');
+    document.querySelectorAll('[data-page="'+page+'"]').forEach(n=>n.classList.add('active'));
+    document.getElementById('main-content')?.scrollTo(0,0);
+  }
+ 
+  // ── DROPDOWN ──
+  function toggleDropdown(){
+    document.getElementById('profile-dd').classList.toggle('open');
+  }
+  function closeDropdown(){
+    document.getElementById('profile-dd').classList.remove('open');
+  }
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.profile-trigger')&&!e.target.closest('#profile-dd'))closeDropdown();
+  });
+ 
+  // ── MODALS ──
+  function showLogoutModal(){closeDropdown();document.getElementById('logout-modal').classList.add('open')}
+  function closeLogoutModal(){document.getElementById('logout-modal').classList.remove('open')}
+ 
+  // ── MPESA ──
+  function selectAmount(el,val){
+    document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('mpesa-amount').value=val;
+  }
+  function simulateMpesa(){
+    const amt=document.getElementById('mpesa-amount').value||'1200';
+    document.getElementById('mpesa-amount-display').textContent=Number(amt).toLocaleString();
+    document.getElementById('mpesa-modal').classList.add('open');
+  }
+ 
+  // ── BENEFITS ACCORDION ──
+  function toggleBenefit(header){
+    const body=header.nextElementSibling;
+    body.classList.toggle('open');
+  }
+ 
+  // ── VERIFY ──
+  function simulateVerify(){
+    const r=document.getElementById('verify-result');
+    r.style.display='flex';
+    r.style.alignItems='center';
+    setTimeout(()=>r.scrollIntoView({behavior:'smooth'}),100);
+  }
+ 
+  // ── FACILITIES FILTER ──
+  function filterFacilities(q){
+    document.querySelectorAll('#facilities-grid .facility-card').forEach(c=>{
+      c.style.display=c.dataset.name.toLowerCase().includes(q.toLowerCase())?'flex':'none';
+    });
+  }
+ 
+  // ── SUPPORT CHAT ──
+  const botReplies={
+    'claim':'Your latest claim #SHA-CLM-2026-0042 is currently under review. Expected decision in 2 business days.',
+    'contribution':'Your contributions are up to date. Next payment of KES 1,200 is due 30 April 2026.',
+    'benefit':'Your annual limit is KES 200,000. You have KES 184,000 remaining. Visit the Benefits tab for full details.',
+    'facility':'KNH, Aga Khan, MP Shah, Nairobi Hospital, and Pumwani are all accredited near you.',
+    'reimbursement':'KES 8,000 was reimbursed on 07 Apr 2026 via M-Pesa. One claim of KES 4,500 is still processing.',
+    'default':'I understand your concern. A human agent will contact you shortly. You can also call 0800 723 456.'
+  };
+  function sendChat(){
+    const input=document.getElementById('chat-input');
+    const msg=input.value.trim();
+    if(!msg)return;
+    const msgs=document.getElementById('chat-messages');
+    msgs.innerHTML+=`<div class="chat-bubble user"><div class="bubble">${msg}</div></div>`;
+    input.value='';
+    const key=Object.keys(botReplies).find(k=>msg.toLowerCase().includes(k))||'default';
+    setTimeout(()=>{
+      msgs.innerHTML+=`<div class="chat-bubble bot"><div class="bubble">${botReplies[key]}</div></div>`;
+      msgs.scrollTop=msgs.scrollHeight;
+    },700);
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+ 
+  // ── NOTIFICATIONS (go to page) ──
+  function showNotifs(){navigate('notifications')}
+ 
+  // ── DOWNLOAD FORM ──
+  function downloadInsuranceForm(){
+    const content=`SHA-CONNECT - INSURANCE MEMBERSHIP FORM
+Member No: AFYA-2024-001547   QR: [QR CODE]
+Generated: ${new Date().toLocaleDateString('en-KE')}
+-------------------------------------------
+PRIMARY INFORMATION
+Last Name:    Ouma
+First Name:   Clinton
+Middle Name:  Juma
+National ID:  12345678
+Citizenship:  Kenyan
+Sex:          Male
+Date of Birth:15 Jun 1992
+KRA PIN:      A001234567B
+-------------------------------------------
+PERSONAL INFORMATION
+Employment:   Employed
+Income Band:  KES 20,000 – 50,000
+Disability:   None
+Marital Status: Married
+-------------------------------------------
+CONTACT INFORMATION
+Phone:        +254 712 345 678
+Email:        clinton.ouma@email.com
+Postal:       P.O. Box 12345, Nairobi
+Residential:  123 Westlands, Nairobi
+County:       Nairobi
+Sub-County:   Westlands
+-------------------------------------------
+This form is system-generated and valid
+without a physical signature.
+SHA-CONNECT v2.0 | sha.go.ke`;
+    const blob=new Blob([content],{type:'text/plain'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='SHA_Insurance_Form_AFYA-2024-001547.txt';
+    a.click();
+  }
+</script>
+</body>
+</html>
+ 
